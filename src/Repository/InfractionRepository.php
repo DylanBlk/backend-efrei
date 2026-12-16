@@ -18,8 +18,7 @@ class InfractionRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('i')
             ->leftJoin('i.pilote', 'p')
             ->leftJoin('i.ecurie', 'e')
-            ->leftJoin('p.ecurie', 'pe')
-            ->orderBy('i.date', 'DESC');
+            ->leftJoin('p.ecurie', 'pe');
 
         if ($ecurieId != null) {
             $qb->andWhere('e.id = :ecurie OR pe.id = :ecurie')

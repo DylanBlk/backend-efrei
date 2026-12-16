@@ -6,7 +6,6 @@ use App\Entity\Pilote;
 use App\Repository\EcurieRepository;
 use App\Repository\PiloteRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +28,7 @@ class PiloteController extends AbstractController
     }
 
     #[Route('/api/ecuries/{id}/pilotes/{piloteId}', name: 'ecurie_modifier_pilote', methods: ['PATCH'], requirements: ['id' => '\d+', 'piloteId' => '\d+'])]
-    public function modifier(int $id, int $piloteId, Request $request, EcurieRepository $ecurieRepository, PiloteRepository $piloteRepository, EntityManagerInterface $em, ValidatorInterface $validator, LoggerInterface $logger): JsonResponse
+    public function modifier(int $id, int $piloteId, Request $request, EcurieRepository $ecurieRepository, PiloteRepository $piloteRepository, EntityManagerInterface $em, ValidatorInterface $validator): JsonResponse
     {
         $ecurie = $ecurieRepository->find($id);
         if ($ecurie == null) {
@@ -75,17 +74,6 @@ class PiloteController extends AbstractController
             $pilote->setDateDebut($date);
         }
 
-        $nouvelleEcurie = $ecurie;
-        if (isset($donnees['ecurieId'])) {
-            if (!is_int($donnees['ecurieId'])) {
-                return $this->json(['erreur' => "L'id de l'écurie doit être un entier"], 400);
-            }
-            $nouvelleEcurie = $ecurieRepository->find($donnees['ecurieId']);
-            if ($nouvelleEcurie == null) {
-                return $this->json(['erreur' => 'Nouvelle écurie introuvable'], 404);
-            }
-        }
-
         if (isset($donnees['statut'])) {
             if (!in_array($donnees['statut'], ['titulaire', 'reserviste'], true)) {
                 return $this->json(['erreur' => 'Le statut doit être titulaire ou reserviste'], 400);
@@ -93,28 +81,15 @@ class PiloteController extends AbstractController
             $pilote->setStatut($donnees['statut']);
         }
 
-        $nbPilotes = 0;
         $nbTitulaires = 0;
-        foreach ($nouvelleEcurie->getPilotes() as $autre) {
-            if ($autre->getId() != $pilote->getId()) {
-                $nbPilotes++;
-                if ($autre->getStatut() == 'titulaire') {
-                    $nbTitulaires++;
-                }
+        foreach ($ecurie->getPilotes() as $autre) {
+            if ($autre->getId() != $pilote->getId() && $autre->getStatut() == 'titulaire') {
+                $nbTitulaires++;
             }
-        }
-
-        if ($nbPilotes >= 3) {
-            return $this->json(['erreur' => 'Une écurie ne peut pas avoir plus de 3 pilotes'], 400);
         }
 
         if ($pilote->getStatut() == 'titulaire' && $nbTitulaires >= 2) {
             return $this->json(['erreur' => 'Une écurie ne peut pas avoir plus de 2 titulaires'], 400);
-        }
-
-        if ($nouvelleEcurie->getId() != $ecurie->getId()) {
-            $ecurie->removePilote($pilote);
-            $nouvelleEcurie->addPilote($pilote);
         }
 
         $erreurs = $validator->validate($pilote);
@@ -128,8 +103,6 @@ class PiloteController extends AbstractController
         }
 
         $em->flush();
-
-        $logger->info('Pilote modifié', ['pilote' => $pilote->getId()]);
 
         return $this->json($this->piloteEnTableau($pilote), 200);
     }

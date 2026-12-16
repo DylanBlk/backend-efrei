@@ -98,12 +98,11 @@ Tous les champs sont facultatifs.
     "nom": "Giovinazzi",
     "pointsLicence": 12,
     "dateDebut": "2017-03-26",
-    "statut": "titulaire",
-    "ecurieId": 2
+    "statut": "titulaire"
 }
 ```
 
-Une écurie a 3 pilotes au maximum, dont 2 titulaires au maximum.
+Une écurie a 2 titulaires au maximum.
 
 ### Donner une infraction
 

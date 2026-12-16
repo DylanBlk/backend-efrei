@@ -7,7 +7,6 @@ use App\Repository\EcurieRepository;
 use App\Repository\InfractionRepository;
 use App\Repository\PiloteRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -60,7 +59,7 @@ class InfractionController extends AbstractController
 
     #[Route('/api/infractions', name: 'infractions_ajout', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function ajouter(Request $request, PiloteRepository $piloteRepository, EcurieRepository $ecurieRepository, EntityManagerInterface $em, ValidatorInterface $validator, LoggerInterface $logger): JsonResponse
+    public function ajouter(Request $request, PiloteRepository $piloteRepository, EcurieRepository $ecurieRepository, EntityManagerInterface $em, ValidatorInterface $validator): JsonResponse
     {
         $donnees = json_decode($request->getContent(), true);
         if (!is_array($donnees)) {
@@ -156,8 +155,6 @@ class InfractionController extends AbstractController
 
         $em->persist($infraction);
         $em->flush();
-
-        $logger->info('Infraction ajoutée', ['infraction' => $infraction->getId()]);
 
         return $this->json($this->infractionEnTableau($infraction), 201);
     }

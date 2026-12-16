@@ -1,7 +1,3 @@
-monolog:
-    channels:
-        - api
-
 when@dev:
     monolog:
         handlers:
