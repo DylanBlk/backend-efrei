@@ -1,71 +1,68 @@
-# API Infractions Formule 1
+# API Infractions F1
 
-API Symfony 7.4 pour gérer les pénalités (points) et les amendes (euros) distribuées aux pilotes et aux écuries de Formule 1.
+API Symfony 7.4. Elle gère les pénalités (points) et les amendes (euros) en Formule 1.
 
-## Membres du groupe
+## Équipe
 
 - Dylan Hamadouche
+- Kamilya Mchangama
 
-## Prérequis
+## Il faut
 
-- PHP 8.2 ou plus (avec les extensions pdo_mysql, openssl, sodium)
+- PHP 8.2 ou plus
 - Composer
 - MySQL 8
-- OpenSSL (pour générer les clés JWT)
+- OpenSSL
 
-## Installation
+## Installer
 
-1. Cloner le dépôt puis installer les dépendances :
+1. Prendre les paquets.
 
 ```bash
 composer install
 ```
 
-2. Créer un fichier `.env.local` et y mettre l'accès à votre base MySQL :
+2. Créer le fichier `.env.local`. Mettre ta base dedans.
 
 ```
 DATABASE_URL="mysql://root:motdepasse@127.0.0.1:3306/f1_api?serverVersion=8.0.32&charset=utf8mb4"
-APP_SECRET=une_chaine_secrete
-JWT_PASSPHRASE=f1passphrase
 ```
 
-3. Créer la base et les tables :
+3. Créer la base et les tables.
 
 ```bash
 php bin/console doctrine:database:create
 php bin/console doctrine:schema:update --force
 ```
 
-4. Charger les fixtures (5 écuries, 15 pilotes, 2 utilisateurs) :
+4. Mettre les données de test : 5 écuries, 15 pilotes, 2 comptes.
 
 ```bash
 php bin/console doctrine:fixtures:load
 ```
 
-5. Générer les clés JWT :
+5. Créer les clés JWT.
 
 ```bash
 php bin/console lexik:jwt:generate-keypair
 ```
 
-6. Lancer le serveur :
+6. Lancer le serveur.
 
 ```bash
 php -S 127.0.0.1:8000 -t public
 ```
 
-ou avec la CLI Symfony : `symfony serve`
+## Comptes
 
-## Comptes de test
+| Email       | Mot de passe | Rôle       |
+|-------------|--------------|------------|
+| admin@f1.fr | admin123     | ROLE_ADMIN |
+| user@f1.fr  | user123      | ROLE_USER  |
 
-| Email        | Mot de passe | Rôle       |
-|--------------|--------------|------------|
-| admin@f1.fr  | admin123     | ROLE_ADMIN |
-| user@f1.fr   | user123      | ROLE_USER  |
+## Se connecter
 
-## Authentification
-
-Toutes les routes `/api` sont protégées par JWT. Il faut d'abord récupérer un token :
+D'abord, prendre un token.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/login \
@@ -73,7 +70,7 @@ curl -X POST http://127.0.0.1:8000/api/login \
   -d '{"email": "admin@f1.fr", "password": "admin123"}'
 ```
 
-Puis l'envoyer dans le header de chaque requête :
+Ensuite, mettre le token dans chaque requête.
 
 ```
 Authorization: Bearer <token>
@@ -81,19 +78,19 @@ Authorization: Bearer <token>
 
 ## Routes
 
-| Méthode | Route                                   | Rôle       | Description                                   |
-|---------|-----------------------------------------|------------|-----------------------------------------------|
-| POST    | /api/login                              | public     | Connexion, renvoie un token JWT               |
-| GET     | /api/pilotes/titulaires                 | ROLE_USER  | Liste des pilotes titulaires avec leur écurie |
-| PATCH   | /api/ecuries/{id}/pilotes/{piloteId}    | ROLE_USER  | Modifier un pilote d'une écurie               |
-| GET     | /api/infractions                        | ROLE_USER  | Liste des infractions (avec filtres)          |
-| POST    | /api/infractions                        | ROLE_ADMIN | Infliger une amende et/ou une pénalité        |
+| Méthode | Route                                | Qui    | Quoi                            |
+|---------|--------------------------------------|--------|---------------------------------|
+| POST    | /api/login                           | tous   | Donne un token                  |
+| GET     | /api/pilotes/titulaires              | connecté | Liste des titulaires + écurie |
+| PATCH   | /api/ecuries/{id}/pilotes/{piloteId} | connecté | Change un pilote d'une écurie |
+| GET     | /api/infractions                     | connecté | Liste des infractions         |
+| POST    | /api/infractions                     | admin  | Donne une amende ou des points  |
 
-### Modifier un pilote d'une écurie
+### Changer un pilote
 
 `PATCH /api/ecuries/1/pilotes/3`
 
-Tous les champs sont facultatifs :
+Tous les champs sont facultatifs.
 
 ```json
 {
@@ -106,11 +103,11 @@ Tous les champs sont facultatifs :
 }
 ```
 
-Règles : 3 pilotes maximum par écurie et 2 titulaires maximum.
+Une écurie a 3 pilotes au maximum, dont 2 titulaires au maximum.
 
-### Infliger une infraction
+### Donner une infraction
 
-`POST /api/infractions` (admin uniquement)
+`POST /api/infractions` (admin seulement)
 
 ```json
 {
@@ -123,32 +120,30 @@ Règles : 3 pilotes maximum par écurie et 2 titulaires maximum.
 }
 ```
 
-- `piloteId` OU `ecurieId` (pas les deux)
-- `points` et/ou `amende`
-- `points` : 12 maximum, et le pilote ne peut pas dépasser 12 points d'infraction
-- `date` facultative (date du jour par défaut)
+- Mettre `piloteId` OU `ecurieId`, pas les deux.
+- Mettre des `points`, une `amende`, ou les deux.
+- Un pilote ne peut pas dépasser 12 points d'infraction.
+- Si le pilote tombe sous 1 point, il passe en `suspendu`.
 
-Quand une infraction est ajoutée, un service retire les points de la licence du pilote. S'il a moins de 1 point, il passe en statut `suspendu`.
-
-### Lister les infractions
+### Filtrer les infractions
 
 `GET /api/infractions?ecurie=1&pilote=2&date=2026-05-24`
 
-Les trois filtres sont facultatifs et peuvent être combinés :
-
-- `ecurie` : id de l'écurie (infractions de l'écurie et de ses pilotes)
+- `ecurie` : id de l'écurie
 - `pilote` : id du pilote
 - `date` : format AAAA-MM-JJ
 
 ## Codes HTTP
 
-- 200 : OK
-- 201 : infraction créée
-- 400 : données ou paramètres invalides
-- 401 : token absent ou invalide
-- 403 : rôle insuffisant
-- 404 : ressource introuvable
-- 405 : méthode non autorisée
-- 500 : erreur serveur
+| Code | Sens                      |
+|------|---------------------------|
+| 200  | OK                        |
+| 201  | Infraction créée          |
+| 400  | Données invalides         |
+| 401  | Pas de token ou mauvais token |
+| 403  | Pas le bon rôle           |
+| 404  | Introuvable               |
+| 405  | Mauvaise méthode          |
+| 500  | Erreur serveur            |
 
-Les erreurs renvoient un message simple en JSON, le détail est écrit dans les logs (`var/log/`).
+L'API renvoie un message court. Le détail des erreurs va dans `var/log/`.
