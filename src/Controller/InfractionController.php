@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class InfractionController extends AbstractController
@@ -58,6 +59,7 @@ class InfractionController extends AbstractController
     }
 
     #[Route('/api/infractions', name: 'infractions_ajout', methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function ajouter(Request $request, PiloteRepository $piloteRepository, EcurieRepository $ecurieRepository, EntityManagerInterface $em, ValidatorInterface $validator, LoggerInterface $logger): JsonResponse
     {
         $donnees = json_decode($request->getContent(), true);
