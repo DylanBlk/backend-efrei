@@ -96,6 +96,7 @@ class InfractionController extends AbstractController
             if ($date == false) {
                 return $this->json(['erreur' => 'La date doit être au format AAAA-MM-JJ'], 400);
             }
+            $date->setTime(0, 0, 0);
         } else {
             $date = new \DateTime();
         }
